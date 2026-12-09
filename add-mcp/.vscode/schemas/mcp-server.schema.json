@@ -8,7 +8,8 @@
       "description": "MCP Apps configuration",
       "$ref": "#/$defs/AppsConfig",
       "default": {
-        "path": "apps"
+        "path": "apps",
+        "expose_without_app_param": {}
       }
     },
     "caching": {
@@ -135,6 +136,17 @@
           "description": "Directory containing MCP Apps. Each subdirectory holding an\n`.application-manifest.json` file is loaded as an app.",
           "type": "string",
           "default": "apps"
+        },
+        "expose_without_app_param": {
+          "description": "App tools to expose on connections without the `app` parameter, as a map of\napp name to manifest tool names.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "default": {}
         }
       },
       "additionalProperties": false
@@ -544,8 +556,13 @@
           "type": "boolean",
           "default": false
         },
+        "split": {
+          "description": "Expose `execute_query` and `execute_mutation` in place of `execute`, so clients can tell\nreads from writes. `execute_mutation` is listed only when `mutation_mode` is `all`.",
+          "type": "boolean",
+          "default": false
+        },
         "hint": {
-          "description": "Optional custom hint appended to the execute tool description",
+          "description": "Optional custom hint appended to the execute tool descriptions",
           "type": [
             "string",
             "null"
@@ -818,6 +835,11 @@
           "description": "GRPC Exporter",
           "type": "object",
           "properties": {
+            "protocol": {
+              "type": "string",
+              "const": "grpc",
+              "default": "grpc"
+            },
             "endpoint": {
               "type": "string"
             },
@@ -830,11 +852,6 @@
               "additionalProperties": {
                 "type": "string"
               }
-            },
-            "protocol": {
-              "type": "string",
-              "const": "grpc",
-              "default": "grpc"
             }
           },
           "additionalProperties": false,
@@ -846,6 +863,10 @@
           "description": "Http/protobuf exporter",
           "type": "object",
           "properties": {
+            "protocol": {
+              "type": "string",
+              "const": "http/protobuf"
+            },
             "endpoint": {
               "type": "string"
             },
@@ -859,10 +880,6 @@
                 "type": "string"
               },
               "default": {}
-            },
-            "protocol": {
-              "type": "string",
-              "const": "http/protobuf"
             }
           },
           "additionalProperties": false,
@@ -1010,6 +1027,11 @@
           "description": "GRPC Exporter",
           "type": "object",
           "properties": {
+            "protocol": {
+              "type": "string",
+              "const": "grpc",
+              "default": "grpc"
+            },
             "endpoint": {
               "type": "string"
             },
@@ -1018,11 +1040,6 @@
               "additionalProperties": {
                 "type": "string"
               }
-            },
-            "protocol": {
-              "type": "string",
-              "const": "grpc",
-              "default": "grpc"
             }
           },
           "additionalProperties": false,
@@ -1034,6 +1051,10 @@
           "description": "Http/protobuf exporter",
           "type": "object",
           "properties": {
+            "protocol": {
+              "type": "string",
+              "const": "http/protobuf"
+            },
             "endpoint": {
               "type": "string"
             },
@@ -1043,10 +1064,6 @@
                 "type": "string"
               },
               "default": {}
-            },
-            "protocol": {
-              "type": "string",
-              "const": "http/protobuf"
             }
           },
           "additionalProperties": false,
@@ -1090,12 +1107,12 @@
           "description": "Load operations from a GraphOS collection",
           "type": "object",
           "properties": {
-            "id": {
-              "type": "string"
-            },
             "source": {
               "type": "string",
               "const": "collection"
+            },
+            "id": {
+              "type": "string"
             }
           },
           "additionalProperties": false,
@@ -1136,15 +1153,15 @@
           "description": "Load operations from local GraphQL files / folders",
           "type": "object",
           "properties": {
+            "source": {
+              "type": "string",
+              "const": "local"
+            },
             "paths": {
               "type": "array",
               "items": {
                 "type": "string"
               }
-            },
-            "source": {
-              "type": "string",
-              "const": "local"
             }
           },
           "additionalProperties": false,
@@ -1157,12 +1174,12 @@
           "description": "Load operations from a persisted queries manifest file",
           "type": "object",
           "properties": {
-            "path": {
-              "type": "string"
-            },
             "source": {
               "type": "string",
               "const": "manifest"
+            },
+            "path": {
+              "type": "string"
             }
           },
           "additionalProperties": false,
@@ -1360,12 +1377,12 @@
           "description": "Schema should be loaded (and watched) from a local file path",
           "type": "object",
           "properties": {
-            "path": {
-              "type": "string"
-            },
             "source": {
               "type": "string",
               "const": "local"
+            },
+            "path": {
+              "type": "string"
             }
           },
           "additionalProperties": false,
@@ -1424,6 +1441,10 @@
           "description": "Host the MCP server on the configuration, using streamable HTTP messages.",
           "type": "object",
           "properties": {
+            "type": {
+              "type": "string",
+              "const": "streamable_http"
+            },
             "auth": {
               "description": "Authentication configuration for Streamable HTTP requests.",
               "anyOf": [
@@ -1465,10 +1486,6 @@
             "trusted_proxies": {
               "description": "Reverse proxies and load balancers in front of the server, as CIDR\nranges or single IP addresses. When a request comes from one of\nthem, spans record the client it names in `X-Forwarded-For` as\n`client.address`. Empty by default, so the TCP peer is the client.",
               "$ref": "#/$defs/TrustedProxies"
-            },
-            "type": {
-              "type": "string",
-              "const": "streamable_http"
             }
           },
           "additionalProperties": false,
@@ -1683,7 +1700,7 @@
       "additionalProperties": false
     },
     "EndpointPath": {
-      "description": "The URL path that the Streamable HTTP transport serves MCP requests on, such as `/mcp`.\n\nA valid path is absolute, is not the root (`/`), is not under `/.well-known`, and has\nnon-empty segments made only of letters, digits, `-`, `_`, `.`, and `~`.",
+      "description": "The URL path that the Streamable HTTP transport serves MCP requests on, such as `/mcp`.\n\nA valid path is either the root (`/`) or an absolute path that is not under `/.well-known`\nand has non-empty segments made only of letters, digits, `-`, `_`, `.`, and `~`. Trailing\nslashes are trimmed, as they are from requests, so `/mcp/` is the same as `/mcp`.",
       "type": "string"
     },
     "HostValidationConfig": {
