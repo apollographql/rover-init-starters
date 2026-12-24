@@ -8,7 +8,8 @@
       "description": "MCP Apps configuration",
       "$ref": "#/$defs/AppsConfig",
       "default": {
-        "path": "apps"
+        "path": "apps",
+        "expose_without_app_param": {}
       }
     },
     "caching": {
@@ -135,6 +136,17 @@
           "description": "Directory containing MCP Apps. Each subdirectory holding an\n`.application-manifest.json` file is loaded as an app.",
           "type": "string",
           "default": "apps"
+        },
+        "expose_without_app_param": {
+          "description": "App tools to expose on connections without the `app` parameter, as a map of\napp name to manifest tool names.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "default": {}
         }
       },
       "additionalProperties": false
@@ -328,7 +340,7 @@
       "additionalProperties": false
     },
     "IconConfig": {
-      "description": "A single icon representing the server. Clients pick whichever entry best\nfits the surface they are rendering, so several may be supplied.",
+      "description": "A single icon representing the server or a tool. Clients pick whichever entry\nbest fits the surface they are rendering, so several may be supplied.",
       "type": "object",
       "properties": {
         "src": {
@@ -544,8 +556,13 @@
           "type": "boolean",
           "default": false
         },
+        "split": {
+          "description": "Expose `execute_query` and `execute_mutation` in place of `execute`, so clients can tell\nreads from writes. `execute_mutation` is listed only when `mutation_mode` is `all`.",
+          "type": "boolean",
+          "default": false
+        },
         "hint": {
-          "description": "Optional custom hint appended to the execute tool description",
+          "description": "Optional custom hint appended to the execute tool descriptions",
           "type": [
             "string",
             "null"
@@ -602,6 +619,20 @@
           "format": "uint",
           "minimum": 0,
           "default": 1
+        },
+        "max_results": {
+          "description": "The maximum number of paths to matching types in the search results. Defaults to 5.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 1,
+          "default": 5
+        },
+        "max_paths_per_type": {
+          "description": "The maximum number of paths to each matching type in the search results. Defaults to 3.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 1,
+          "default": 3
         },
         "minify": {
           "description": "Minify search results",
@@ -818,6 +849,11 @@
           "description": "GRPC Exporter",
           "type": "object",
           "properties": {
+            "protocol": {
+              "type": "string",
+              "const": "grpc",
+              "default": "grpc"
+            },
             "endpoint": {
               "type": "string"
             },
@@ -830,11 +866,6 @@
               "additionalProperties": {
                 "type": "string"
               }
-            },
-            "protocol": {
-              "type": "string",
-              "const": "grpc",
-              "default": "grpc"
             }
           },
           "additionalProperties": false,
@@ -846,6 +877,10 @@
           "description": "Http/protobuf exporter",
           "type": "object",
           "properties": {
+            "protocol": {
+              "type": "string",
+              "const": "http/protobuf"
+            },
             "endpoint": {
               "type": "string"
             },
@@ -859,10 +894,6 @@
                 "type": "string"
               },
               "default": {}
-            },
-            "protocol": {
-              "type": "string",
-              "const": "http/protobuf"
             }
           },
           "additionalProperties": false,
@@ -1010,6 +1041,11 @@
           "description": "GRPC Exporter",
           "type": "object",
           "properties": {
+            "protocol": {
+              "type": "string",
+              "const": "grpc",
+              "default": "grpc"
+            },
             "endpoint": {
               "type": "string"
             },
@@ -1018,11 +1054,6 @@
               "additionalProperties": {
                 "type": "string"
               }
-            },
-            "protocol": {
-              "type": "string",
-              "const": "grpc",
-              "default": "grpc"
             }
           },
           "additionalProperties": false,
@@ -1034,6 +1065,10 @@
           "description": "Http/protobuf exporter",
           "type": "object",
           "properties": {
+            "protocol": {
+              "type": "string",
+              "const": "http/protobuf"
+            },
             "endpoint": {
               "type": "string"
             },
@@ -1043,10 +1078,6 @@
                 "type": "string"
               },
               "default": {}
-            },
-            "protocol": {
-              "type": "string",
-              "const": "http/protobuf"
             }
           },
           "additionalProperties": false,
@@ -1090,12 +1121,12 @@
           "description": "Load operations from a GraphOS collection",
           "type": "object",
           "properties": {
-            "id": {
-              "type": "string"
-            },
             "source": {
               "type": "string",
               "const": "collection"
+            },
+            "id": {
+              "type": "string"
             }
           },
           "additionalProperties": false,
@@ -1136,15 +1167,15 @@
           "description": "Load operations from local GraphQL files / folders",
           "type": "object",
           "properties": {
+            "source": {
+              "type": "string",
+              "const": "local"
+            },
             "paths": {
               "type": "array",
               "items": {
                 "type": "string"
               }
-            },
-            "source": {
-              "type": "string",
-              "const": "local"
             }
           },
           "additionalProperties": false,
@@ -1157,12 +1188,12 @@
           "description": "Load operations from a persisted queries manifest file",
           "type": "object",
           "properties": {
-            "path": {
-              "type": "string"
-            },
             "source": {
               "type": "string",
               "const": "manifest"
+            },
+            "path": {
+              "type": "string"
             }
           },
           "additionalProperties": false,
@@ -1246,6 +1277,16 @@
             "$ref": "#/$defs/ParamHeaders"
           },
           "default": {}
+        },
+        "icons": {
+          "description": "Optional map from exact MCP tool name to the icons advertised for that tool in\n`tools/list`. Unmatched entries are ignored.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/IconConfig"
+            }
+          }
         }
       },
       "additionalProperties": false
@@ -1360,12 +1401,12 @@
           "description": "Schema should be loaded (and watched) from a local file path",
           "type": "object",
           "properties": {
-            "path": {
-              "type": "string"
-            },
             "source": {
               "type": "string",
               "const": "local"
+            },
+            "path": {
+              "type": "string"
             }
           },
           "additionalProperties": false,
@@ -1424,6 +1465,10 @@
           "description": "Host the MCP server on the configuration, using streamable HTTP messages.",
           "type": "object",
           "properties": {
+            "type": {
+              "type": "string",
+              "const": "streamable_http"
+            },
             "auth": {
               "description": "Authentication configuration for Streamable HTTP requests.",
               "anyOf": [
@@ -1465,10 +1510,6 @@
             "trusted_proxies": {
               "description": "Reverse proxies and load balancers in front of the server, as CIDR\nranges or single IP addresses. When a request comes from one of\nthem, spans record the client it names in `X-Forwarded-For` as\n`client.address`. Empty by default, so the TCP peer is the client.",
               "$ref": "#/$defs/TrustedProxies"
-            },
-            "type": {
-              "type": "string",
-              "const": "streamable_http"
             }
           },
           "additionalProperties": false,
@@ -1565,7 +1606,7 @@
           "default": null
         },
         "discovery_headers": {
-          "description": "Headers to include in OIDC discovery and JWKS requests.\n\nUse this to set headers like `User-Agent` that may be required\nby upstream OAuth servers or web application firewalls.",
+          "description": "Headers to include in OIDC discovery, JWKS, and token introspection requests.\n\nUse this to set headers like `User-Agent` that may be required\nby upstream OAuth servers or web application firewalls.",
           "type": "object",
           "additionalProperties": {
             "type": "string"
@@ -1574,6 +1615,17 @@
         "rate_limit": {
           "description": "Rate limit for bearer credentials that fail authentication.\n\nOn by default. Set `enabled: false` when requests are already rate\nlimited before they reach the server.",
           "$ref": "#/$defs/RateLimitConfig"
+        },
+        "introspection": {
+          "description": "Validate opaque access tokens with OAuth 2.0 Token Introspection\n(RFC 7662) instead of as signed JWTs.\n\nThe introspection endpoint comes from the authorization server metadata,\nso `servers` must list exactly one server. `audiences`, `issuers`,\n`allow_any_audience`, and the scope settings apply to the response as\nthey do to a JWT.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IntrospectionConfig"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "additionalProperties": false,
@@ -1682,8 +1734,46 @@
       },
       "additionalProperties": false
     },
+    "IntrospectionConfig": {
+      "description": "Validate opaque access tokens with OAuth 2.0 Token Introspection (RFC 7662).",
+      "type": "object",
+      "properties": {
+        "client_id": {
+          "description": "Client ID this server uses to authenticate to the introspection endpoint.",
+          "type": "string"
+        },
+        "client_secret": {
+          "description": "Client secret this server uses to authenticate to the introspection\nendpoint.",
+          "type": "string"
+        },
+        "auth_method": {
+          "description": "How the client credentials are sent: `client_secret_basic` (default) or\n`client_secret_post`.",
+          "$ref": "#/$defs/ClientAuthMethod"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "client_id",
+        "client_secret"
+      ]
+    },
+    "ClientAuthMethod": {
+      "description": "Client authentication method for the introspection request (RFC 6749 §2.3.1).",
+      "oneOf": [
+        {
+          "description": "HTTP Basic authentication.",
+          "type": "string",
+          "const": "client_secret_basic"
+        },
+        {
+          "description": "`client_id` and `client_secret` in the form body.",
+          "type": "string",
+          "const": "client_secret_post"
+        }
+      ]
+    },
     "EndpointPath": {
-      "description": "The URL path that the Streamable HTTP transport serves MCP requests on, such as `/mcp`.\n\nA valid path is absolute, is not the root (`/`), is not under `/.well-known`, and has\nnon-empty segments made only of letters, digits, `-`, `_`, `.`, and `~`.",
+      "description": "The URL path that the Streamable HTTP transport serves MCP requests on, such as `/mcp`.\n\nA valid path is either the root (`/`) or an absolute path that is not under `/.well-known`\nand has non-empty segments made only of letters, digits, `-`, `_`, `.`, and `~`. Trailing\nslashes are trimmed, as they are from requests, so `/mcp/` is the same as `/mcp`.",
       "type": "string"
     },
     "HostValidationConfig": {
